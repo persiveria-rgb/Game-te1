@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تِي تِي والذّئب</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; overflow:hidden; background:#020802; font-family:'Cairo', sans-serif; }
+  canvas { display:block; }
+  .controls{ position:fixed; bottom:20px; left:50%; transform:translateX(-50%); display:grid; grid-template-columns:60px 60px 60px; gap:10px; }
+  button{ width:60px; height:60px; border:none; border-radius:12px; background:#ffffff22; color:white; font-size:22px; font-weight:bold; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="controls">
+  <button onclick="move('up')">↑</button>
+  <button onclick="move('left')">←</button>
+  <button onclick="move('right')">→</button>
+  <button onclick="move('down')">↓</button>
+</div>
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; } resize(); window.addEventListener("resize", resize);
+
+let rabbit = { x:200, y:200, size:25, speed:4, lives:3 }; let wolf = { x:50, y:50, size:35, speed:2.8 }; let stars = []; let gameOver = false; let started = false; let startTime = 0; let score = 0;
+
+let messages = [ {text:"أركض يا أرنب أركض", time:0}, {text:"لا تدعني أمسك بك", time:4000}, {text:"أسرع يا أرنب", time:8000}, {text:"أرنب وديع", time:12000} ]; let currentMessage = "";
+
+function spawnStars(){ stars = []; for(let i=0;i<6;i++){ stars.push({ x:Math.random()*canvas.width, y:Math.random()*canvas.height, size:6 }); } } spawnStars();
+
+function move(dir){ if(!started || gameOver) return; if(dir==='up') rabbit.y -= rabbit.speed; if(dir==='down') rabbit.y += rabbit.speed; if(dir==='left') rabbit.x -= rabbit.speed; if(dir==='right') rabbit.x += rabbit.speed; }
+
+window.addEventListener("keydown", e => { if(e.key==='ArrowUp') move('up'); if(e.key==='ArrowDown') move('down'); if(e.key==='ArrowLeft') move('left'); if(e.key==='ArrowRight') move('right'); });
+
+function drawForest(){ ctx.fillStyle = "#0a1f0a"; for(let i=0;i<80;i++){ let x = (i70)%canvas.width; let y = (i90)%canvas.height; ctx.fillRect(x, y, 8, 50); } }
+
+function drawFog(){ ctx.fillStyle = "rgba(255,255,255,0.02)"; ctx.fillRect(0,0,canvas.width,canvas.height); }
+
+function drawRabbit(){ ctx.font = "32px Arial"; ctx.fillText("🐰", rabbit.x-15, rabbit.y+10); } function drawWolf(){ ctx.font = "42px Arial"; ctx.fillText("🐺", wolf.x-20, wolf.y+15); }
+
+function drawStars(){ ctx.fillStyle = "gold"; stars.forEach(s => { ctx.beginPath(); ctx.arc(s.x, s.y, s.size, 0, Math.PI*2); ctx.fill(); }); }
+
+function update(){ if(!started || gameOver) return;
+
+let dx = rabbit.x - wolf.x; let dy = rabbit.y - wolf.y; let dist = Math.sqrt(dxdx + dydy) || 1;
+
+wolf.x += dx/dist * wolf.speed; wolf.y += dy/dist * wolf.speed;
+
+stars.forEach((s,i)=>{ let d = Math.hypot(rabbit.x-s.x, rabbit.y-s.y); if(d < rabbit.size + s.size){ rabbit.speed += 0.3; score += 10; stars.splice(i,1); } });
+
+if(stars.length === 0) spawnStars();
+
+let elapsed = Date.now() - startTime; for(let i=messages.length-1;i>=0;i--){ if(elapsed >= messages[i].time){ currentMessage = messages[i].text; break; } }
+
+if(dist < rabbit.size + wolf.size){ rabbit.lives--; if(rabbit.lives <= 0) gameOver = true; else { rabbit.x = Math.random()*canvas.width; rabbit.y = Math.random()*canvas.height; } } }
+
+function drawUI(){ ctx.fillStyle = "white"; ctx.textAlign = "center"; ctx.font = "bold 28px Cairo"; ctx.fillText("تِي تِي والذّئب", canvas.width/2, 40);
+
+ctx.textAlign = "right"; ctx.font = "bold 20px Cairo"; ctx.fillText(currentMessage, canvas.width - 20, 80);
+
+ctx.textAlign = "left"; ctx.fillText("النقاط: " + score, 20, 40); ctx.fillText("❤️ " + rabbit.lives, 20, 80); }
+
+function drawStart(){ ctx.fillStyle = "white"; ctx.textAlign = "center"; ctx.font = "bold 32px Cairo"; ctx.fillText("اضغط للبدء", canvas.width/2, canvas.height/2); }
+
+function drawGameOver(){ ctx.fillStyle = "red"; ctx.textAlign = "center"; ctx.font = "bold 42px Cairo"; ctx.fillText("أمسكت بك يا أرنب", canvas.width/2, canvas.height/2); }
+
+canvas.addEventListener("click", ()=>{ if(!started){ started = true; startTime = Date.now(); } else if(gameOver){ location.reload(); } });
+
+function loop(){ ctx.clearRect(0,0,canvas.width,canvas.height); drawForest(); drawStars(); drawRabbit(); drawWolf(); drawFog(); drawUI(); if(!started) drawStart(); update(); if(gameOver) drawGameOver(); requestAnimationFrame(loop); } loop(); </script>
+
+</body>
+</html>
